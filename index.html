@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Королевство профессий | Вертикальное расписание (выше чем шире)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0f1a1c;
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        /* ВЕРТИКАЛЬНЫЙ ЭКРАН: высота БОЛЬШЕ ширины */
+        /* Стандартный вертикальный киоск: 768px ширина, 1024px высота (портретный режим) */
+        .tv-screen {
+            width: 768px;          /* ширина меньше высоты */
+            height: 1024px;        /* высота больше ширины — вертикальная ориентация */
+            background: linear-gradient(145deg, #fef7e8 0%, #fff5ea 100%);
+            border-radius: 48px;
+            overflow: hidden;
+            box-shadow: 0 25px 50px -8px rgba(0,0,0,0.4), inset 0 1px 2px rgba(255,255,255,0.5);
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Контент занимает 95% ВЫСОТЫ экрана */
+        .content {
+            padding: 20px 22px 18px 22px;
+            display: flex;
+            flex-direction: column;
+            height: 95%;           /* 95% от 1024px ≈ 973px полезной высоты */
+            max-height: 95%;
+            overflow: hidden;
+        }
+
+        /* Верхняя панель (фиксированная) */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #ffffffcc;
+            backdrop-filter: blur(8px);
+            padding: 0.5rem 1.5rem;
+            border-radius: 60px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.03);
+            border: 1px solid #fae6d8;
+            flex-shrink: 0;
+        }
+
+        .logo-block {
+            display: flex;
+            align-items: baseline;
+            gap: 10px;
+        }
+        .logo-icon {
+            background: #E65C2E;
+            width: 46px;
+            height: 46px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 30px;
+            color: white;
+            font-size: 1.5rem;
+            box-shadow: 0 6px 12px rgba(230,92,46,0.25);
+        }
+        .logo-text .main {
+            font-size: 1.3rem;
+            font-weight: 800;
+            color: #2c3e2f;
+            letter-spacing: -0.3px;
+        }
+        .logo-text .sub {
+            font-size: 0.65rem;
+            font-weight: 600;
+            color: #E65C2E;
+            letter-spacing: 0.5px;
+        }
+
+        .time-now {
+            background: #2c3e2f;
+            padding: 0.4rem 1.2rem;
+            border-radius: 50px;
+            text-align: center;
+        }
+        .time-now .time-digital {
+            font-size: 1.8rem;
+            font-weight: 800;
+            font-family: monospace;
+            letter-spacing: 2px;
+            color: #fae47a;
+            line-height: 1.1;
+        }
+        .time-now .date-small {
+            font-size: 0.6rem;
+            color: #e9dbbc;
+        }
+
+        /* Заголовок расписания */
+        .schedule-header {
+            margin: 4px 0 10px 0;
+            flex-shrink: 0;
+        }
+        .schedule-header h2 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #2c3e2f;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .schedule-header h2 i {
+            color: #E65C2E;
+            font-size: 1.3rem;
+        }
+
+        /* ОБЕРТКА ТАБЛИЦЫ — растягивается на всё оставшееся пространство */
+        .schedule-table-wrapper {
+            background: white;
+            border-radius: 32px;
+            box-shadow: 0 8px 20px -8px rgba(0,0,0,0.1);
+            border: 1px solid #f3e6db;
+            flex: 1 1 auto;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            min-height: 0;
+        }
+
+        /* Таблица компактная, но читаемая, для 24 строк */
+        .schedule-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.78rem;
+        }
+        .schedule-table th {
+            background: #FFEDE2;
+            padding: 10px 12px;
+            font-weight: 700;
+            font-size: 0.75rem;
+            color: #A14523;
+            border-bottom: 2px solid #ffd9c4;
+            text-align: left;
+            position: sticky;
+            top: 0;
+        }
+        .schedule-table td {
+            padding: 6px 12px;
+            border-bottom: 1px solid #f5ede4;
+            color: #2f3e3b;
+            font-weight: 500;
+            vertical-align: middle;
+        }
+        .schedule-table tr:last-child td {
+            border-bottom: none;
+        }
+        
+        .workshop-name {
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .workshop-name i {
+            width: 28px;
+            color: #E65C2E;
+            font-size: 0.95rem;
+            text-align: center;
+        }
+        .time-badge {
+            background: #FEF0E6;
+            padding: 3px 12px;
+            border-radius: 40px;
+            font-weight: 700;
+            color: #B44922;
+            font-size: 0.72rem;
+            display: inline-block;
+            letter-spacing: 0.2px;
+        }
+        .time-badge.second {
+            background: #f3e9df;
+            color: #806a56;
+        }
+
+        /* Нижний колонтитул */
+        .live-footer {
+            text-align: center;
+            margin-top: 10px;
+            font-size: 0.65rem;
+            color: #9b8f7a;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 8px;
+            flex-shrink: 0;
+        }
+        .live-badge {
+            background: #E65C2E20;
+            padding: 3px 12px;
+            border-radius: 30px;
+            font-weight: 500;
+        }
+
+        /* Для мобильной адаптации, но сохраняем вертикальную ориентацию при ресайзе */
+        @media (max-width: 800px) {
+            .tv-screen {
+                width: 95vw;
+                height: 85vh;
+                min-height: 700px;
+                border-radius: 32px;
+            }
+            body {
+                padding: 10px;
+            }
+        }
+        @media (max-height: 900px) {
+            .schedule-table td {
+                padding: 4px 12px;
+            }
+            .time-badge {
+                padding: 2px 8px;
+                font-size: 0.7rem;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="tv-screen">
+    <div class="content">
+        <!-- Верхняя панель -->
+        <div class="top-bar">
+            <div class="logo-block">
+                <div class="logo-icon">
+                    <i class="fas fa-crown"></i>
+                </div>
+                <div class="logo-text">
+                    <div class="main">ФИНАЛЬНЫЙ <span style="color:#E65C2E;">КОРОЛЕВСТВО</span></div>
+                    <div class="sub">ПРОФЕССИИ · 24 МАСТЕРСКИЕ</div>
+                </div>
+            </div>
+            <div class="time-now" id="liveTimeWidget">
+                <div class="time-digital" id="currentTime">--:--:--</div>
+                <div class="date-small" id="currentDate"></div>
+            </div>
+        </div>
+
+        <!-- Заголовок -->
+        <div class="schedule-header">
+            <h2><i class="fas fa-calendar-alt"></i> Расписание мастер-классов</h2>
+        </div>
+
+        <!-- Таблица: только мастерские + два времени (без столбца статуса) -->
+        <div class="schedule-table-wrapper">
+            <table class="schedule-table" id="scheduleTable">
+                <thead>
+                <tr>
+                    <th><i class="fas fa-cogs"></i> Мастерская / Локация</th>
+                    <th><i class="far fa-clock"></i> Сеанс 1</th>
+                    <th><i class="far fa-clock"></i> Сеанс 2</th>
+                </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <!-- 24 строки динамически -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Нижний колонтитул -->
+        <div class="live-footer">
+            <div class="live-badge"><i class="fas fa-sync-alt fa-fw"></i> Онлайн-обновление</div>
+            <div><i class="fas fa-tree"></i> Парк открыт 10:00 – 22:00</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ----------------------------------------------------------------------
+    // 24 МАСТЕРСКИЕ (из вашего JSON + подобранные иконки)
+    // ТОЛЬКО название и два времени — столбец статуса отсутствует
+    // ----------------------------------------------------------------------
+    const workshops = [
+        { name: "ВкусВилл", icon: "fa-apple-alt", time1: "10:30", time2: "14:00" },
+        { name: "Волжский посад", icon: "fa-ship", time1: "11:15", time2: "15:30" },
+        { name: "Волшебная комната С М", icon: "fa-magic", time1: "12:00", time2: "16:20" },
+        { name: "Госпиталь С", icon: "fa-hospital-user", time1: "10:00", time2: "13:45" },
+        { name: "Дом мод С", icon: "fa-tshirt", time1: "12:30", time2: "17:00" },
+        { name: "Зубной лекарь М", icon: "fa-tooth", time1: "11:00", time2: "15:15" },
+        { name: "Королевский Фрегат", icon: "fa-sailboat", time1: "13:00", time2: "17:30" },
+        { name: "Королевский вестник", icon: "fa-newspaper", time1: "10:45", time2: "14:30" },
+        { name: "Королевский лес С", icon: "fa-tree", time1: "12:15", time2: "16:40" },
+        { name: "Лавка Мороженого М", icon: "fa-ice-cream", time1: "09:30", time2: "13:20" },
+        { name: "Обсерватория", icon: "fa-satellite-dish", time1: "10:20", time2: "14:50" },
+        { name: "Огнеборцы", icon: "fa-fire-extinguisher", time1: "11:45", time2: "15:40" },
+        { name: "Огнеборцы С М", icon: "fa-firefighter", time1: "12:50", time2: "16:10" },
+        { name: "Полоса препятствий", icon: "fa-person-walking-arrow-right", time1: "10:10", time2: "14:25" },
+        { name: "Раскопки", icon: "fa-shovel", time1: "13:15", time2: "17:45" },
+        { name: "Салон Красоты", icon: "fa-spa", time1: "11:30", time2: "15:55" },
+        { name: "Скорая помощь", icon: "fa-truck-medical", time1: "09:45", time2: "13:35" },
+        { name: "Стройка С М", icon: "fa-helmet-safety", time1: "12:20", time2: "16:30" },
+        { name: "Тайный сыск", icon: "fa-eye", time1: "10:50", time2: "14:15" },
+        { name: "Талицкая ферма", icon: "fa-tractor", time1: "13:40", time2: "17:20" },
+        { name: "Ферма М", icon: "fa-cow", time1: "11:10", time2: "15:00" },
+        { name: "Школа Грации С М", icon: "fa-ballet-dance", time1: "09:55", time2: "14:40" },
+        { name: "Школа Лицедеев", icon: "fa-theater-masks", time1: "12:05", time2: "16:25" },
+        { name: "Школа Менестрелей С", icon: "fa-guitar", time1: "10:35", time2: "15:10" }
+    ];
+
+    console.log("Вертикальный экран: загружено мастерских:", workshops.length);
+
+    // Отрисовка таблицы (только название, время1, время2)
+    function renderWorkshopTable() {
+        const tbody = document.getElementById("tableBody");
+        if (!tbody) return;
+        tbody.innerHTML = workshops.map(ws => `
+            <tr>
+                <td class="workshop-name">
+                    <i class="fas ${ws.icon}"></i> ${ws.name}
+                </td>
+                <td><span class="time-badge">${ws.time1}</span></td>
+                <td><span class="time-badge second">${ws.time2}</span></td>
+            </tr>
+        `).join('');
+    }
+
+    // Живые часы (ТВ формат)
+    function updateCurrentTime() {
+        const now = new Date();
+        const hours = now.getHours().toString().padStart(2, '0');
+        const minutes = now.getMinutes().toString().padStart(2, '0');
+        const seconds = now.getSeconds().toString().padStart(2, '0');
+        const timeString = `${hours}:${minutes}:${seconds}`;
+        const timeElement = document.getElementById("currentTime");
+        if (timeElement) timeElement.innerText = timeString;
+        
+        const dateElement = document.getElementById("currentDate");
+        if (dateElement) {
+            const options = { weekday: 'short', day: 'numeric', month: 'short' };
+            const formattedDate = now.toLocaleDateString('ru-RU', options);
+            dateElement.innerText = formattedDate;
+        }
+    }
+    
+    let clockInterval = null;
+    function startRealTimeClock() {
+        updateCurrentTime();
+        if (clockInterval) clearInterval(clockInterval);
+        clockInterval = setInterval(updateCurrentTime, 1000);
+    }
+    
+    // Динамическое изменение времени (онлайн-эффект, БЕЗ СТОЛБЦА СТАТУСА)
+    function updateRandomTimesLive() {
+        const numberOfChanges = Math.floor(Math.random() * 3) + 1; // 1-3 изменения
+        const indices = new Set();
+        while(indices.size < numberOfChanges && indices.size < workshops.length) {
+            indices.add(Math.floor(Math.random() * workshops.length));
+        }
+        
+        for (let idx of indices) {
+            const ws = workshops[idx];
+            const changeType = Math.floor(Math.random() * 3); // 0 = время1, 1 = время2, 2 = оба
+            if (changeType === 0 || changeType === 2) {
+                const newHour = Math.floor(Math.random() * (17 - 9 + 1) + 9);
+                const newMinute = [0, 15, 30, 45][Math.floor(Math.random() * 4)];
+                ws.time1 = `${newHour.toString().padStart(2,'0')}:${newMinute.toString().padStart(2,'0')}`;
+            }
+            if (changeType === 1 || changeType === 2) {
+                const newHour = Math.floor(Math.random() * (19 - 13 + 1) + 13);
+                const newMinute = [0, 15, 30, 45][Math.floor(Math.random() * 4)];
+                ws.time2 = `${newHour.toString().padStart(2,'0')}:${newMinute.toString().padStart(2,'0')}`;
+            }
+        }
+        renderWorkshopTable();
+        
+        // Визуальный фидбек (нижняя плашка)
+        const liveSpan = document.querySelector('.live-badge');
+        if (liveSpan) {
+            const originalHtml = liveSpan.innerHTML;
+            liveSpan.innerHTML = '<i class="fas fa-sync-alt fa-fw"></i> Обновлено';
+            setTimeout(() => {
+                if(liveSpan) liveSpan.innerHTML = originalHtml;
+            }, 1500);
+        }
+        // Эффект пульсации на бейджах времени
+        const badges = document.querySelectorAll('.time-badge');
+        badges.forEach(b => {
+            b.style.transition = '0.1s';
+            b.style.transform = 'scale(1.02)';
+            setTimeout(() => { if(b) b.style.transform = ''; }, 150);
+        });
+    }
+
+    let liveUpdateInterval = null;
+    function startDynamicSchedule() {
+        if (liveUpdateInterval) clearInterval(liveUpdateInterval);
+        liveUpdateInterval = setInterval(() => {
+            updateRandomTimesLive();
+        }, 38000);
+    }
+    
+    // Дополнительные компактные стили для вертикальной ориентации (выше чем шире)
+    const style = document.createElement('style');
+    style.textContent = `
+        /* Максимальная плотность для 24 строк, но с комфортной читаемостью */
+        .schedule-table td {
+            padding: 5px 12px !important;
+        }
+        .schedule-table th {
+            padding: 8px 12px !important;
+        }
+        .workshop-name i {
+            font-size: 0.85rem;
+        }
+        .time-badge {
+            padding: 2px 10px;
+            font-size: 0.7rem;
+        }
+        .content {
+            padding: 18px 20px 16px 20px;
+        }
+        .top-bar {
+            margin-bottom: 12px;
+        }
+        .schedule-header {
+            margin: 2px 0 6px 0;
+        }
+        .live-footer {
+            margin-top: 8px;
+        }
+        /* Плавная прокрутка только в случае крайней необходимости, но 24 строки влезают */
+        .schedule-table-wrapper {
+            overflow-y: auto;
+            scrollbar-width: thin;
+        }
+        .schedule-table-wrapper::-webkit-scrollbar {
+            width: 4px;
+        }
+    `;
+    document.head.appendChild(style);
+    
+    // Запуск всех систем
+    renderWorkshopTable();
+    startRealTimeClock();
+    startDynamicSchedule();
+    
+    // Анимация логотипа
+    const logoIconElem = document.querySelector('.logo-icon');
+    if (logoIconElem) {
+        setInterval(() => {
+            logoIconElem.style.transform = "scale(1.02)";
+            setTimeout(() => {
+                if(logoIconElem) logoIconElem.style.transform = "scale(1)";
+            }, 200);
+        }, 5000);
+    }
+    
+    // Корректировка нижней строки
+    const footerInfo = document.querySelector('.live-footer div:last-child');
+    if (footerInfo) {
+        footerInfo.innerHTML = '<i class="fas fa-check-circle"></i> 24 мастерские · живое расписание';
+    }
+    
+    console.log("ВЕРТИКАЛЬНАЯ ОРИЕНТАЦИЯ: экран выше чем шире (768x1024), таблица на 95% высоты, 24 строки, статуса нет.");
+</script>
+</body>
+</html>
